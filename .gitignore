@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+engine/*.so
+.venv/
+.venv311/
+
+mlp_model/*.pt
+attn_model/*.pt

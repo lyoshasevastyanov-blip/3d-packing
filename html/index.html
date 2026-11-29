@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Просмотр укладки</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 16px system-ui, sans-serif; color: #25364a; background: #e8eef5; }
+header, footer { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: white; }
+header { flex-wrap: wrap; border-bottom: 1px solid #d5dfe9; }
+button, input, .file { font: inherit; border: 1px solid #c5d0dc; border-radius: 6px; padding: 8px 12px; background: white; color: inherit; }
+button, .file { cursor: pointer; white-space: nowrap; }
+button:hover, .file:hover { background: #edf3fa; }
+button:disabled, input:disabled { opacity: .45; cursor: default; }
+input[type=text] { flex: 1; min-width: 180px; }
+input[type=file] { display: none; }
+#status { font-size: 14px; color: #627383; flex-basis: 100%; overflow-wrap: anywhere; }
+#status.error { color: #b42318; }
+#status:empty { display: none; }
+#runner { flex-basis: 100%; display: flex; gap: 12px; flex-wrap: wrap; }
+#metrics { margin: 0; flex-basis: 100%; white-space: pre-wrap; font: 14px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#scene { flex: 1; min-height: 180px; position: relative; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#vertical { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); padding: 12px 8px; background: #ffffffcc; border-radius: 20px; }
+#pan { writing-mode: vertical-lr; direction: rtl; height: min(40vh, 280px); width: 20px; min-width: 0; border: 0; }
+footer { border-top: 1px solid #d5dfe9; }
+input[type=range] { flex: 1; padding: 0; min-width: 60px; accent-color: #376eb7; }
+#count { min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+
+<header>
+  <label class="file">Выбрать JSON<input id="file" type="file" accept=".json,application/json"></label>
+  <input id="path" type="text" value="result.json" aria-label="Путь к JSON" placeholder="Путь к JSON">
+  <button id="load">Открыть</button>
+  <div id="runner">
+    <input id="palletPath" type="text" aria-label="Путь к CSV паллеты" placeholder="dataset/chunk_…/input_sample_….csv">
+    <button id="random">Случайная</button>
+    <button id="run">Запустить</button>
+  </div>
+  <div id="status" role="status"></div>
+  <pre id="metrics"></pre>
+</header>
+<main id="scene">
+  <div id="vertical"><input id="pan" type="range" min="-100" max="100" value="0" step="1" aria-label="Сдвиг паллеты вверх или вниз" title="Сдвиг вверх / вниз; двойной щелчок — сброс"></div>
+</main>
+<footer>
+  <button id="play" disabled>Воспроизвести</button>
+  <input id="step" type="range" min="0" max="0" value="0" step="1" aria-label="Шаг укладки" disabled>
+  <output id="count">0 / 0</output>
+</footer>
+
+<script src="three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe8eef5);
+const camera = new THREE.PerspectiveCamera(43, 1, 1, 50000);
+camera.up.set(0, 0, 1);
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+$('scene').prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x627383, 1));
+const light = new THREE.DirectionalLight(0xffffff, .8);
+light.position.set(500, -400, 2500);
+scene.add(light);
+const pallet = new THREE.Group();
+const objects = new THREE.Group();
+scene.add(pallet, objects);
+const focus = new THREE.Vector3(600, 400, 250);
+let yaw = -.8, pitch = .72, distance = 2300;
+let fit = 1;
+let pointer = null, timer = null, total = 0;
+
+function orbit() {
+  camera.position.set(
+    focus.x + distance * Math.cos(pitch) * Math.cos(yaw),
+    focus.y + distance * Math.cos(pitch) * Math.sin(yaw),
+    focus.z + distance * Math.sin(pitch)
+  );
+  camera.lookAt(focus);
+  renderer.render(scene, camera);
+}
+
+function resize() {
+  const {clientWidth: width, clientHeight: height} = $('scene');
+  renderer.setSize(width, height);
+  camera.aspect = width / height;
+  const nextFit = Math.max(1, 1 / camera.aspect);
+  distance *= nextFit / fit;
+  fit = nextFit;
+  camera.updateProjectionMatrix();
+  panView();
+}
+
+function panView() {
+  const {clientWidth: width, clientHeight: height} = $('scene');
+  camera.setViewOffset(width, height, 0, Number($('pan').value) * height / 200, width, height);
+  orbit();
+}
+
+function cube(box, color) {
+  const [x, y, z, dx, dy, dz] = box;
+  const group = new THREE.Group();
+  const geometry = new THREE.BoxGeometry(dx, dy, dz);
+  group.add(new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({color})));
+  group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry),
+    new THREE.LineBasicMaterial({color: 0x39485a, transparent: true, opacity: .4})));
+  group.position.set(x + dx / 2, y + dy / 2, z + dz / 2);
+  return group;
+}
+
+function clear(group) {
+  group.traverse(object => {
+    object.geometry?.dispose();
+    object.material?.dispose();
+  });
+  group.clear();
+}
+
+function showStep() {
+  const step = Number($('step').value);
+  for (const object of objects.children) object.visible = object.userData.step <= step;
+  $('count').textContent = `${step} / ${total}`;
+  orbit();
+}
+
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  $('play').textContent = 'Воспроизвести';
+}
+
+function display(data, name) {
+  if (!Array.isArray(data.boxes) || data.boxes.some(item =>
+    !Array.isArray(item.box) || item.box.length !== 6 || !item.box.every(Number.isFinite)
+    || item.box.slice(3).some(size => size <= 0))) {
+    throw new Error('В JSON ожидается массив boxes с полем box: [x, y, z, dx, dy, dz].');
+  }
+  pause();
+  clear(pallet);
+  clear(objects);
+  total = data.boxes.length;
+  const sheets = data.sheets || [];
+  const [length, width] = sheets.length ? [sheets[0].rect[2], sheets[0].rect[3]] : [1200, 800];
+  pallet.add(cube([0, 0, -18, length, width, 18], 0xc7ad86));
+  pallet.add(cube([-50, 0, 0, 50, width, 1000], 0x607d9b));
+  const masses = data.boxes.map(item => Number(item.mass_kg) || 0);
+  const minMass = Math.min(...masses), maxMass = Math.max(...masses);
+  const stops = ['#2563eb', '#14b8a6', '#facc15', '#ef4444'].map(color => new THREE.Color(color));
+  data.boxes.forEach((item, index) => {
+    const value = maxMass > minMass ? (masses[index] - minMass) / (maxMass - minMass) * 3 : 1;
+    const stop = Math.min(2, Math.floor(value));
+    const color = stops[stop].clone().lerp(stops[stop + 1], value - stop);
+    const box = cube(item.box, color);
+    box.userData.step = index + 1;
+    objects.add(box);
+  });
+  for (const sheet of sheets) {
+    const [x0, y0, x1, y1] = sheet.rect;
+    const object = cube([x0, y0, sheet.z - 1, x1 - x0, y1 - y0, 1], 0xe5a245);
+    object.userData.step = sheet.after;
+    objects.add(object);
+  }
+  const top = Math.max(0, ...data.boxes.map(item => item.box[2] + item.box[5]));
+  focus.set(length / 2, width / 2, top / 2);
+  yaw = -.8;
+  pitch = .72;
+  distance = Math.max(length, width, top, 800) * 2.2 * fit;
+  $('step').max = total;
+  $('step').value = total;
+  $('step').disabled = $('play').disabled = total === 0;
+  $('status').className = '';
+  $('status').textContent = '';
+  $('palletPath').value = data.source || $('palletPath').value;
+  $('metrics').textContent = `${data.placed ?? total}/${data.total ?? total}, density=${Number(data.density || 0).toFixed(4)}, seconds=${Number(data.wall_seconds ?? data.seconds ?? 0).toFixed(2)}, top=${Number(data.top_mm || 0).toFixed(0)}`;
+  $('pan').value = 0;
+  panView();
+  showStep();
+}
+
+function error(message) {
+  $('status').className = 'error';
+  $('status').textContent = message;
+}
+
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  try { display(JSON.parse(await file.text()), file.name); }
+  catch (exception) { error(exception.message); }
+  $('file').value = '';
+};
+
+async function loadPath() {
+  if (location.protocol === 'file:') {
+    error('Для загрузки по пути запустите server.py или выберите файл кнопкой.');
+    return;
+  }
+  try {
+    const path = $('path').value.trim();
+    const response = await fetch('/result?path=' + encodeURIComponent(path));
+    if (!response.ok) throw new Error('Не удалось открыть JSON. Проверьте путь к файлу.');
+    display(await response.json(), path);
+  } catch (exception) { error(exception.message); }
+}
+
+$('load').onclick = loadPath;
+$('path').onkeydown = event => { if (event.key === 'Enter') loadPath(); };
+$('random').onclick = async () => {
+  if (location.protocol === 'file:') { error('Для запуска сборки откройте просмотрщик через server.py.'); return; }
+  try {
+    const response = await fetch('/random', {cache: 'no-store'});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    $('palletPath').value = data.path;
+  } catch (exception) { error(exception.message); }
+};
+
+async function runPacking() {
+  if (location.protocol === 'file:') { error('Для запуска сборки откройте просмотрщик через server.py.'); return; }
+  if ($('run').disabled) return;
+  $('run').disabled = $('random').disabled = $('palletPath').disabled = true;
+  $('run').textContent = 'Сборка…';
+  $('status').className = '';
+  $('status').textContent = '';
+  try {
+    const response = await fetch('/run', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({path: $('palletPath').value.trim()})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    $('path').value = 'result.json';
+    display(data.result, data.result.source);
+  } catch (exception) { error(exception.message); }
+  finally {
+    $('run').disabled = $('random').disabled = $('palletPath').disabled = false;
+    $('run').textContent = 'Запустить';
+  }
+}
+
+$('run').onclick = runPacking;
+$('palletPath').onkeydown = event => { if (event.key === 'Enter') runPacking(); };
+$('step').oninput = () => { pause(); showStep(); };
+$('pan').oninput = panView;
+$('vertical').ondblclick = () => { $('pan').value = 0; panView(); };
+document.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !total
+      || event.ctrlKey || event.metaKey || event.altKey
+      || event.target.matches('input[type=text], textarea') || event.target.isContentEditable) return;
+  event.preventDefault();
+  pause();
+  const change = event.key === 'ArrowRight' ? 1 : -1;
+  $('step').value = Math.max(0, Math.min(total, Number($('step').value) + change));
+  showStep();
+}, true);
+$('play').onclick = () => {
+  if (timer) { pause(); return; }
+  if (Number($('step').value) === total) { $('step').value = 0; showStep(); }
+  $('play').textContent = 'Пауза';
+  timer = setInterval(() => {
+    $('step').value = Number($('step').value) + 1;
+    showStep();
+    if (Number($('step').value) === total) pause();
+  }, 250);
+};
+
+renderer.domElement.onpointerdown = event => {
+  pointer = {x: event.clientX, y: event.clientY};
+  renderer.domElement.setPointerCapture(event.pointerId);
+};
+renderer.domElement.onpointermove = event => {
+  if (!pointer) return;
+  yaw -= (event.clientX - pointer.x) * .008;
+  pitch = Math.max(.08, Math.min(1.5, pitch + (event.clientY - pointer.y) * .006));
+  pointer = {x: event.clientX, y: event.clientY};
+  orbit();
+};
+renderer.domElement.onpointerup = renderer.domElement.onpointercancel = () => { pointer = null; };
+renderer.domElement.addEventListener('wheel', event => {
+  event.preventDefault();
+  distance = Math.max(300, Math.min(20000, distance * Math.exp(event.deltaY * .001)));
+  orbit();
+}, {passive: false});
+new ResizeObserver(resize).observe($('scene'));
+pallet.add(cube([0, 0, -18, 1200, 800, 18], 0xc7ad86));
+pallet.add(cube([-50, 0, 0, 50, 800, 1000], 0x607d9b));
+resize();
+if (location.protocol !== 'file:') loadPath();
+</script>
+</html>
