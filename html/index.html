@@ -152,6 +152,10 @@ function display(data, name) {
     const stop = Math.min(2, Math.floor(value));
     const color = stops[stop].clone().lerp(stops[stop + 1], value - stop);
     const box = cube(item.box, color);
+    if (item.quaternion) {
+      const [w, x, y, z] = item.quaternion;
+      box.quaternion.set(x, y, z, w);
+    }
     box.userData.step = index + 1;
     objects.add(box);
   });
@@ -161,7 +165,7 @@ function display(data, name) {
     object.userData.step = sheet.after;
     objects.add(object);
   }
-  const top = Math.max(0, ...data.boxes.map(item => item.box[2] + item.box[5]));
+  const top = Math.max(0, new THREE.Box3().setFromObject(objects).max.z);
   focus.set(length / 2, width / 2, top / 2);
   yaw = -.8;
   pitch = .72;
@@ -173,6 +177,9 @@ function display(data, name) {
   $('status').textContent = '';
   $('palletPath').value = data.source || $('palletPath').value;
   $('metrics').textContent = `${data.placed ?? total}/${data.total ?? total}, density=${Number(data.density || 0).toFixed(4)}, seconds=${Number(data.wall_seconds ?? data.seconds ?? 0).toFixed(2)}, top=${Number(data.top_mm || 0).toFixed(0)}`;
+  if ('passed' in data) {
+    $('metrics').textContent = `passed=${data.passed}, boxes=${data.checked_boxes}/${data.requested_boxes}, escaped=${data.escaped_box_ids.join(', ') || '—'}, seconds=${Number(data.seconds).toFixed(2)}`;
+  }
   $('pan').value = 0;
   panView();
   showStep();

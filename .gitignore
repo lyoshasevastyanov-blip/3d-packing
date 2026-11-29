@@ -14,3 +14,6 @@ model_mlp/train_val/data/
 model_mlp/train_val/outputs/
 model_pct/train_val/outputs/
 model_gopt/train_val/outputs/
+
+physics/**/*.png
+physics/**/*.json

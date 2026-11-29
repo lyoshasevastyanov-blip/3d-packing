@@ -43,7 +43,11 @@ packing_clear/
 ├── model_gopt/             # Такая же структура; dataset.py описывает RL-эпизод
 ├── cardboard/
 │   └── place.py            # Правила постановки картона
-├── physics/                # Каркас проверки; физический движок ещё не подключён
+├── physics/
+│   ├── check.py            # Проверка JSON, число первых уровней и время симуляции
+│   ├── engine.py           # MuJoCo: гравитация и фиксация блоков под картоном
+│   ├── render.py           # Последний кадр в PNG
+│   └── requirements.txt    # Зависимости физики
 └── html/
     ├── index.html          # 3D-просмотрщик
     ├── server.py           # Сервер просмотрщика
@@ -73,6 +77,15 @@ python html/server.py
 ```
 
 Просмотрщик: http://127.0.0.1:8010/. Скореры в `run.py`: `custom`, `dbl`, `corner`, `random`, `lash`, `macs`, `mlp`, `attn`, `pct`, `gopt`.
+
+Проверка гравитации (`--levels 3` — первые три уровня, `0` — все):
+
+```bash
+python -m pip install -r physics/requirements.txt
+python -m physics.check --input result.json --levels 3
+```
+
+Последний кадр — `physics/result.png`, данные — `physics/result.json`. Красным показаны коробки, выходившие за контур. Блоки проверяются по 3 секунды до каждого картона, затем фиксируются в исходных координатах вместе с ним. На Linux без монитора для PNG запускать с `MUJOCO_GL=egl`.
 
 Разметка и обучение — запускать отдельно, по очереди:
 
