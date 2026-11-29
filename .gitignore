@@ -4,5 +4,13 @@ engine/*.so
 .venv/
 .venv311/
 
-mlp_model/*.pt
-attn_model/*.pt
+model_mlp/*.pt
+model_attn/*.pt
+model_pct/*.pt
+model_gopt/*.pt
+model_attn/train_val/data/
+model_attn/train_val/outputs/
+model_mlp/train_val/data/
+model_mlp/train_val/outputs/
+model_pct/train_val/outputs/
+model_gopt/train_val/outputs/

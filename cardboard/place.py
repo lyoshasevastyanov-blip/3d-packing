@@ -2,7 +2,8 @@ import numpy as np
 from engine.native import LENGTH, WIDTH
 
 '''
-Перебираем высоты всех четырёх углов от большей к меньшей, сохраняя опору углов с GAP.
+Перебираем высоты трёх наивысших углов от большей к меньшей; опору с GAP проверяем
+только у углов на выбранной высоте и ниже, более высокие углы не мешают.
 Прямо под листом не должно быть EMS, в который помещается основание хотя бы одной
 из следующих LOOKAHEAD коробок с учётом поворота на 90°; глубина EMS под листом
 должна быть не менее MIN_EMS_DEPTH, высота самой коробки здесь не проверяется.
@@ -10,7 +11,7 @@ from engine.native import LENGTH, WIDTH
 GAP = 40
 CORNER_SIZE, MIN_CORNER_COVERAGE = 100, .5
 LOOKAHEAD = 3
-MIN_EMS_DEPTH = 150
+MIN_EMS_DEPTH = 100
 
 
 def overlap(a, b, low, high):
@@ -42,7 +43,7 @@ def fits_upcoming_box(spaces, height, upcoming):
 
 
 def choose_height(bodies, spaces, upcoming):
-    """Выбирает наибольшую угловую высоту с опорой углов, не закрывая EMS для ближайших коробок."""
+    """Выбирает высоту с опорой равных и нижних углов, не закрывая EMS для ближайших коробок."""
     if not len(bodies) or not len(upcoming):
         return None
     xs, ys, heights = skyline(bodies)
@@ -58,12 +59,15 @@ def choose_height(bodies, spaces, upcoming):
 
     corner_areas = [areas(rect) for rect in corners]
     corner_heights = [heights[area > 0].max() for area in corner_areas]
-    options = sorted(set(corner_heights), reverse=True)
+    highest = sorted(corner_heights, reverse=True)[:3]
+    options = sorted(set(highest), reverse=True)
     for height in options:
         if height <= 0:
             continue
         supported = np.abs(height - heights) < GAP
-        corner_coverage = [(area * supported).sum() / p**2 for area in corner_areas]
+        corner_coverage = [(area * supported).sum() / p**2
+                           for area, corner_height in zip(corner_areas, corner_heights)
+                           if corner_height <= height]
         if (min(corner_coverage) >= MIN_CORNER_COVERAGE
                 and not fits_upcoming_box(spaces, height, upcoming)):
             return float(height)

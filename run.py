@@ -20,8 +20,8 @@ BEAM_WIDTH = 1
 
 MAX_LENGTH, MAX_WIDTH, MAX_HEIGHT = 600, 500, 600
 IOU_THRESHOLD = .8
-HEIGHT_INCREMENTS = (0, 200, 300, 350, 400, 450)
-MAKE_ADDITIVES = True
+# HEIGHT_INCREMENTS = (0, 200, 300, 350, 400, 450)
+# MAKE_ADDITIVES = True
 HEIGHT_INCREMENTS = (2000,)
 MAKE_ADDITIVES = False
 
@@ -43,7 +43,8 @@ def load_sequence(path):
 
 def load_scorer(name):
     """Возвращает функцию расчёта скоров выбранной модели или эвристики."""
-    folder = {'attn': 'attn_model', 'mlp': 'mlp_model',
+    folder = {'attn': 'model_attn', 'mlp': 'model_mlp',
+              'pct': 'model_pct', 'gopt': 'model_gopt',
               'custom': 'heuristics.custom', 
               'dbl': 'heuristics.dbl',
               'corner': 'heuristics.corner',
@@ -54,9 +55,9 @@ def load_scorer(name):
 
 
 def level_metric(level):
-    """Сравнивает доигровки по плотности, периметру, максимальному EMS и углам."""
+    """Сравнивает доигровки по плотности, периметру, углам и максимальному EMS."""
     return (round(level['density'], 1), round(level['perimeter_density'], 1),
-            round(level['max_ems_volume'] / 1e6))
+            round(level['corner_density'], 1), round(level['max_ems_volume'] / 1e6))
 
 
 def height_metric(level):
@@ -181,12 +182,12 @@ def height_options(state):
     return sorted({min(HEIGHT, height) for height in heights})
 
 
-def pack(queue):
-    """Собирает паллету по уровням, выбирая потолки и устанавливая допустимые листы картона."""
+def pack(queue, max_levels=0, verbose=True):
+    """Собирает до max_levels уровней; 0 означает всю укладку."""
     scorer, rollout_scorer = load_scorer(SCORER), load_scorer(ROLLOUT_SCORER)
     state = State(queue)
     levels = []
-    while state.index < len(state.queue):
+    while state.index < len(state.queue) and (not max_levels or len(levels) < max_levels):
         level_started = perf_counter()
         base = state.base()
         floor = state.measure(base)['top']
@@ -215,7 +216,8 @@ def pack(queue):
                            max_ems_volume_mm3=best_metrics['max_ems_volume'],
                            seconds=perf_counter()-level_started,
                            cardboard=sheet is not None, cardboard_height=sheet))
-        print(f'level {len(levels)}: {levels[-1]["top"]:<4.0f}, seconds={levels[-1]["seconds"]:<3.0f}', end=' |\n', flush=True)
+        if verbose:
+            print(f'level {len(levels)}: {levels[-1]["top"]:<4.0f}, seconds={levels[-1]["seconds"]:<3.0f}', end=' |\n', flush=True)
 
     overall = state.measure(np.zeros(13))
     return dict(total=len(queue), placed=state.index, top_mm=overall['top'],
