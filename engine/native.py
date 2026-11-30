@@ -121,17 +121,19 @@ class State:
 
     def base(self):
         """Возвращает исходные объёмы и число коробок для отсчёта метрик нового уровня."""
-        values = np.empty(13, dtype=np.float64)
+        values = np.empty(19, dtype=np.float64)
         library().state_base(self.handle, pointer(values))
         return values
 
-    def measure(self, base):
+    def measure(self, base=None):
         """Вычисляет метрики уровня, общий верх, объём коробок и максимальный объём EMS до верха."""
+        if base is None:
+            base = np.zeros(19)
         values = np.empty(7, dtype=np.float64)
         library().state_measure(self.handle, pointer(base), pointer(values))
         return dict(density=float(values[0]), count=int(values[1]),
                     corner_density=float(values[2]), top=float(values[3]), volume=float(values[4]),
-                    max_ems_volume=float(values[5]), perimeter_density=float(values[6]))
+                    max_ems_volume=float(values[5]), strip_density=float(values[6]))
 
     def bodies(self):
         """Возвращает геометрию активных тел: коробок и виртуального основания из картона."""

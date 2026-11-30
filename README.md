@@ -39,8 +39,10 @@ packing_clear/
 │   ├── weights.pt          # Веса для run.py
 │   └── train_val/
 │       ├── dataset.py      # Разметка ансамблем
+│       ├── prepare.py      # JSON → общий тензорный датасет
+│       ├── data.py         # Загрузка и батчи для MLP и attention
 │       ├── train.py        # Обучение
-│       ├── data/           # JSON train/val
+│       ├── data/           # JSON и train.pt/val.pt
 │       └── outputs/        # best.pt, last.pt и логи
 ├── model_mlp/              # Такая же структура; читает датасет attention
 ├── model_pct/              # Такая же структура; dataset.py описывает RL-эпизод
@@ -91,14 +93,25 @@ python -m physics.check --input result.json --levels 3
 
 Последний кадр — `physics/result.png`, данные — `physics/result.json`. Красным показаны коробки, выходившие за контур. Блоки проверяются по 3 секунды до каждого картона, затем фиксируются в исходных координатах вместе с ним. На Linux без монитора для PNG запускать с `MUJOCO_GL=egl`.
 
-Разметка и обучение — запускать отдельно, по очереди:
+`train_all.sh` последовательно запускает разметку, подготовку `.pt`, MLP, attention, PCT и GOPT; при ошибке останавливается. Фоновый запуск из активированного окружения:
+
+```bash
+nohup bash train_all.sh > train_all.log 2>&1 &
+```
+
+Для обучения на готовых `.pt` без разметки и подготовки добавить `--skip-dataset` после `train_all.sh`.
+Для разметки, подготовки `.pt` и обучения только MLP и attention использовать `--rankers-only`.
+Для обучения только PCT и GOPT использовать `--rl-only`.
+
+Отдельные запуски:
 
 ```bash
 python model_attn/train_val/dataset.py > model_attn/train_val/dataset.log 2>&1
+python model_attn/train_val/prepare.py
 python model_mlp/train_val/train.py
 python model_attn/train_val/train.py
 python model_pct/train_val/train.py
 python model_gopt/train_val/train.py
 ```
 
-Настройки — сверху в соответствующих файлах. Обучение настроено на `DEVICE='cuda'`; для CPU поставить `'cpu'`. `WORKERS` — число CPU-процессов, `ENVIRONMENTS` — число RL-состояний. PCT/GOPT используют исходные CSV без предварительной разметки. После обучения перенести `train_val/outputs/best.pt` в `weights.pt` соответствующей модели.
+Настройки — сверху в соответствующих файлах. Обучение настроено на `DEVICE='cuda'`; для CPU поставить `'cpu'`. У MLP/attention `DATA_DEVICE` задаёт хранение всего тензорного датасета (по умолчанию на GPU). MLP — 100 эпох, attention — 50; батч у обеих — 64. `WORKERS` — число CPU-процессов, `ENVIRONMENTS` — число RL-состояний. PCT/GOPT используют исходные CSV без предварительной разметки. После обучения перенести `train_val/outputs/best.pt` в `weights.pt` соответствующей модели.

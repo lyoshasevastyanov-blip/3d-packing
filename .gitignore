@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 engine/*.so
+engine/*.so.*.tmp
 .venv/
 .venv311/
 
@@ -17,3 +18,4 @@ model_gopt/train_val/outputs/
 
 physics/**/*.png
 physics/**/*.json
+/train_all.log

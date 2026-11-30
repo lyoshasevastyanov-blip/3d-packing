@@ -55,6 +55,6 @@ class Episode:
 
     def metrics(self):
         """Возвращает награду, заполнение фиксированного контейнера и фактическую плотность."""
-        measured = self.state.measure(np.zeros(13))
+        measured = self.state.measure()
         return dict(reward=self.reward, fill=self.reward / REWARD_SCALE, placed=self.state.index,
                     density=measured['density'], top=measured['top'])

@@ -7,7 +7,6 @@
 namespace modern {
 namespace {
 using Rect=std::array<double,4>;
-constexpr Rect PERIMETER_INNER{PERIMETER_WIDTH,PERIMETER_WIDTH,L-PERIMETER_WIDTH,W-PERIMETER_WIDTH};
 double clipped_volume(const Box& b,const Rect& r) {
     return std::max(0.,std::min(b.x+b.dx,r[2])-std::max(b.x,r[0]))*
            std::max(0.,std::min(b.y+b.dy,r[3])-std::max(b.y,r[1]))*b.dz;
@@ -190,7 +189,8 @@ std::vector<Candidate> candidates(const State& st,const Item& item,double ceilin
 void place(State& st,const Candidate& c) {
     st.bodies.push_back(c.box);
     st.volume+=c.box.dx*c.box.dy*c.box.dz;
-    st.perimeter_volume+=clipped_volume(c.box,{0,0,L,W})-clipped_volume(c.box,PERIMETER_INNER);
+    for (std::size_t i=0;i<METRIC_STRIPS.size();++i)
+        st.strip_volume[i]+=clipped_volume(c.box,METRIC_STRIPS[i]);
     for (std::size_t i=0;i<CORNER_COLUMNS.size();++i) {
         const auto& r=CORNER_COLUMNS[i];const auto& b=c.box;
         st.corner_volume[i]+=std::max(0.,std::min(b.x+b.dx,r[2])-std::max(b.x,r[0]))*
@@ -226,9 +226,9 @@ double busy_volume(const State& st,const std::array<double,4>& r) {
 }
 Base make_base(const State& st) {
     Base base{st.volume,busy_volume(st),st.placed};base.corner_volume=st.corner_volume;
-    base.perimeter_volume=st.perimeter_volume;
-    base.perimeter_busy=base.busy-busy_volume(st,PERIMETER_INNER);
     for (std::size_t i=0;i<CORNER_COLUMNS.size();++i) base.corner_busy[i]=busy_volume(st,CORNER_COLUMNS[i]);
+    base.strip_volume=st.strip_volume;
+    for (std::size_t i=0;i<METRIC_STRIPS.size();++i) base.strip_busy[i]=busy_volume(st,METRIC_STRIPS[i]);
     return base;
 }
 double corner_density(const State& st,const Base& base) {
@@ -239,14 +239,19 @@ double corner_density(const State& st,const Base& base) {
     }
     return sum/CORNER_COLUMNS.size();
 }
-double perimeter_density(const State& st,const Base& base) {
-    double area=L*W-(L-2*PERIMETER_WIDTH)*(W-2*PERIMETER_WIDTH);
-    double free=area*st.top-base.perimeter_busy;
-    return free>EPS?(st.perimeter_volume-base.perimeter_volume)/free:0;
-}
 double density(const State& st,const Base& base) {
     double free=L*W*st.top-base.busy;
     return free>EPS?(st.volume-base.volume)/free:0;
+}
+double strip_density(const State& st,const Base& base) {
+    double minimum=1;
+    for (std::size_t i=0;i<METRIC_STRIPS.size();++i) {
+        const auto& r=METRIC_STRIPS[i];
+        double free=(r[2]-r[0])*(r[3]-r[1])*st.top-base.strip_busy[i];
+        double value=free>EPS?(st.strip_volume[i]-base.strip_volume[i])/free:1.;
+        minimum=std::min(minimum,value);
+    }
+    return minimum;
 }
 double max_ems_volume(const State& st) {
     double largest=0;

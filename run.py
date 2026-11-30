@@ -11,19 +11,19 @@ from cardboard.place import choose_height
 from engine.native import HEIGHT, State
 
 
-SCORER = 'random'
-ROLLOUT_SCORER = 'random'
+SCORER = 'mlp'
+ROLLOUT_SCORER = 'mlp'
 SEARCH = 'beam'
-CANDIDATES = 1
+CANDIDATES = 5
 DEPTH = 1
 BEAM_WIDTH = 1
 
 MAX_LENGTH, MAX_WIDTH, MAX_HEIGHT = 600, 500, 600
 IOU_THRESHOLD = .8
-# HEIGHT_INCREMENTS = (0, 200, 300, 350, 400, 450)
-# MAKE_ADDITIVES = True
-HEIGHT_INCREMENTS = (2000,)
-MAKE_ADDITIVES = False
+HEIGHT_INCREMENTS = (0, 200, 300, 350, 400, 450)
+MAKE_ADDITIVES = True
+# HEIGHT_INCREMENTS = (2000,)
+# MAKE_ADDITIVES = False
 
 
 def load_sequence(path):
@@ -55,14 +55,14 @@ def load_scorer(name):
 
 
 def level_metric(level):
-    """Сравнивает доигровки по плотности, периметру, углам и максимальному EMS."""
-    return (round(level['density'], 1), round(level['perimeter_density'], 1),
+    """Сравнивает доигровки по плотности, минимуму полос, углам и максимальному EMS."""
+    return (round(level['density'], 1), round(level['strip_density'], 1),
             round(level['corner_density'], 1), round(level['max_ems_volume'] / 1e6))
 
 
 def height_metric(level):
-    """Сравнивает потолки по плотности, возможности картона, периметру и максимальному EMS."""
-    return (round(level['density'], 1), level['can_place_cardboard'], round(level['perimeter_density'], 1),
+    """Сравнивает потолки по плотности, возможности картона, минимуму полос и максимальному EMS."""
+    return (round(level['density'], 1), level['can_place_cardboard'], round(level['strip_density'], 1),
             round(level['max_ems_volume'] / 1e6))
 
 
@@ -170,14 +170,12 @@ def build_level(state, ceiling, base, scorer, rollout_scorer):
 
 def height_options(state):
     """Формирует уникальные пробные потолки с учётом верха укладки и высоты оставшихся коробок."""
-    top = state.measure(np.zeros(13))['top']
+    top = state.measure()['top']
     tallest = state.queue[state.index:, 2].max()
     heights = [top + delta for delta in HEIGHT_INCREMENTS]
     
     if MAKE_ADDITIVES:
         heights.append(top + max(tallest, 450))
-        if state.index == 0:
-            heights.append(600)
 
     return sorted({min(HEIGHT, height) for height in heights})
 
@@ -212,14 +210,14 @@ def pack(queue, max_levels=0, verbose=True):
         levels.append(dict(floor=floor, ceiling=best_ceiling, top=best_metrics['top'],
                            density=best_metrics['density'], placed=best_metrics['count'],
                            corner_density=best_metrics['corner_density'],
-                           perimeter_density=best_metrics['perimeter_density'],
+                           strip_density=best_metrics['strip_density'],
                            max_ems_volume_mm3=best_metrics['max_ems_volume'],
                            seconds=perf_counter()-level_started,
                            cardboard=sheet is not None, cardboard_height=sheet))
         if verbose:
             print(f'level {len(levels)}: {levels[-1]["top"]:<4.0f}, seconds={levels[-1]["seconds"]:<3.0f}', end=' |\n', flush=True)
 
-    overall = state.measure(np.zeros(13))
+    overall = state.measure()
     return dict(total=len(queue), placed=state.index, top_mm=overall['top'],
                 density=overall['density'], boxes=state.boxes, levels=levels, sheets=state.sheets,
                 remaining_input_ids=state.queue[state.index:, 4].astype(int).tolist())

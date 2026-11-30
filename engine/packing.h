@@ -19,13 +19,13 @@ struct State {
     double volume=0,top=0;
     std::size_t placed=0;
     std::array<double,4> corner_volume{};
-    double perimeter_volume=0;
+    std::array<double,4> strip_volume{};
 };
 struct Base {
     double volume=0,busy=0;
     std::size_t placed=0;
     std::array<double,4> corner_volume{},corner_busy{};
-    double perimeter_volume=0,perimeter_busy=0;
+    std::array<double,4> strip_volume{},strip_busy{};
 };
 Scale scale(const std::vector<Item>&);
 double union_area(const std::vector<std::array<double,4>>&);
@@ -34,7 +34,7 @@ void place(State&,const Candidate&);
 double busy_volume(const State&,const std::array<double,4>& rect={0,0,L,W});
 Base make_base(const State&);
 double corner_density(const State&,const Base&);
-double perimeter_density(const State&,const Base&);
+double strip_density(const State&,const Base&);
 double density(const State&,const Base&);
 double max_ems_volume(const State&);
 double macs_score(const State&,double ceiling);

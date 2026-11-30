@@ -65,17 +65,17 @@ void state_base(const EngineState* handle,double* values) {
     auto b=make_base(handle->state);
     values[0]=b.volume;values[1]=b.busy;values[2]=b.placed;
     for (int i=0;i<4;++i) {values[3+i]=b.corner_volume[i];values[7+i]=b.corner_busy[i];}
-    values[11]=b.perimeter_volume;values[12]=b.perimeter_busy;
+    for (int i=0;i<4;++i) {values[11+i]=b.strip_volume[i];values[15+i]=b.strip_busy[i];}
 }
 void state_measure(const EngineState* handle,const double* values,double* output) {
     Base base;base.volume=values[0];base.busy=values[1];base.placed=std::size_t(values[2]);
     for (int i=0;i<4;++i) {base.corner_volume[i]=values[3+i];base.corner_busy[i]=values[7+i];}
-    base.perimeter_volume=values[11];base.perimeter_busy=values[12];
+    for (int i=0;i<4;++i) {base.strip_volume[i]=values[11+i];base.strip_busy[i]=values[15+i];}
     const auto& s=handle->state;
     output[0]=density(s,base);output[1]=s.placed-base.placed;
     output[2]=corner_density(s,base);output[3]=s.top;output[4]=s.volume;
     output[5]=max_ems_volume(s);
-    output[6]=perimeter_density(s,base);
+    output[6]=strip_density(s,base);
 }
 const double* state_bodies(const EngineState* handle,std::size_t* count) {
     bodies.clear();*count=handle->state.bodies.size();
