@@ -11,7 +11,7 @@ from cardboard.place import choose_height
 from engine.native import HEIGHT, State
 
 
-SCORER = 'mlp'
+SCORER = 'attn'
 ROLLOUT_SCORER = 'mlp'
 SEARCH = 'beam'
 CANDIDATES = 5

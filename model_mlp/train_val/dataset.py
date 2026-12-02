@@ -20,9 +20,9 @@ OUT = Path(__file__).resolve().parent / 'data'
 SEED = 7
 VAL_FRACTION = .2
 HOLDOUT_FROM = '20260915'
-LIMIT = 1
+LIMIT = 0
 WORKERS = 16
-FEATURE_KEYS = ('candidates',)
+FEATURE_KEYS = ('candidates', 'internal', 'internal_mask', 'current', 'lookahead', 'lookahead_mask')
 
 ALGORITHM = dict(
     MAX_LEVELS=3,
@@ -36,7 +36,7 @@ ENSEMBLE = [
     dict(SCORER='dbl', ROLLOUT_SCORER='dbl'),
     dict(SCORER='corner', ROLLOUT_SCORER='corner'),
     dict(SCORER='lash', ROLLOUT_SCORER='lash'),
-    dict(SCORER='macs', ROLLOUT_SCORER='macs'),
+    dict(SCORER='macs', ROLLOUT_SCORER='custom'),
 ]
 
 
@@ -50,6 +50,7 @@ def collect(path, algorithm=ALGORITHM, ensemble=ENSEMBLE):
     previous = {key: getattr(run, key) for key in algorithm if key != 'MAX_LEVELS'}
     previous.update(SCORER=run.SCORER, ROLLOUT_SCORER=run.ROLLOUT_SCORER)
     random_state = RNG.bit_generator.state
+
     best = None
     try:
         for member in ensemble:
@@ -58,10 +59,13 @@ def collect(path, algorithm=ALGORITHM, ensemble=ENSEMBLE):
                 if key != 'MAX_LEVELS':
                     setattr(run, key, value)
             RNG.bit_generator.state = np.random.default_rng(SEED).bit_generator.state
+
             queue, _, _ = run.load_sequence(path)
             result = run.pack(queue, max_levels=settings['MAX_LEVELS'], verbose=False)
+
             if best is None or ensemble_metric(result) > ensemble_metric(best):
                 best, winner = result, settings
+
         for key, value in winner.items():
             if key != 'MAX_LEVELS':
                 setattr(run, key, value)
@@ -101,7 +105,7 @@ def write_sample(job):
             f"CANDIDATES={teacher['CANDIDATES']}")
 
 
-def main():
+def main(output=OUT, algorithm=ALGORITHM, ensemble=ENSEMBLE, workers=WORKERS, limit=LIMIT, initializer=None):
     """Распределяет паллеты по процессам; каждый сам записывает свой JSON."""
     paths = sorted(path for path in ROOT.glob('chunk_*/*.csv')
                    if path.parent.name < 'chunk_' + HOLDOUT_FROM)
@@ -109,12 +113,12 @@ def main():
     count = int(len(paths) * VAL_FRACTION)
     jobs = []
     for split, files in (('train', paths[count:]), ('val', paths[:count])):
-        for index, path in enumerate(files[:LIMIT] if LIMIT else files, 1):
-            jobs.append((split, index, path, OUT, ALGORITHM, ENSEMBLE))
+        for index, path in enumerate(files[:limit] if limit else files, 1):
+            jobs.append((split, index, path, output, algorithm, ensemble))
 
     os.environ['OMP_NUM_THREADS'] = '1'
     os.environ['MKL_NUM_THREADS'] = '1'
-    with ProcessPoolExecutor(max_workers=WORKERS, mp_context=get_context('spawn')) as pool:
+    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context('spawn'), initializer=initializer) as pool:
         futures = [pool.submit(write_sample, job) for job in jobs]
         for future in as_completed(futures):
             print(future.result(), flush=True)

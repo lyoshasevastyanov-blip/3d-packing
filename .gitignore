@@ -19,3 +19,6 @@ model_gopt/train_val/outputs/
 physics/**/*.png
 physics/**/*.json
 /train_all.log
+
+model_*/train_val/dataset.log
+.DS_Store

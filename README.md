@@ -38,13 +38,16 @@ packing_clear/
 │   ├── score.py            # Скоры кандидатов
 │   ├── weights.pt          # Веса для run.py
 │   └── train_val/
-│       ├── dataset.py      # Разметка ансамблем
+│       ├── dataset.py      # Разметка ансамблем MLP (candidates: 1,2,3,5,10,20,50)
 │       ├── prepare.py      # JSON → общий тензорный датасет
-│       ├── data.py         # Загрузка и батчи для MLP и attention
 │       ├── train.py        # Обучение
 │       ├── data/           # JSON и train.pt/val.pt
 │       └── outputs/        # best.pt, last.pt и логи
-├── model_mlp/              # Такая же структура; читает датасет attention
+├── model_mlp/              # Такая же структура
+│   └── train_val/
+│       ├── dataset.py      # Разметка ансамблем эвристик; общая логика разметки
+│       ├── prepare.py      # Преобразование JSON → .pt
+│       └── data.py         # Загрузка и батчи для MLP и attention
 ├── model_pct/              # Такая же структура; dataset.py описывает RL-эпизод
 ├── model_gopt/             # Такая же структура; dataset.py описывает RL-эпизод
 ├── cardboard/
@@ -91,9 +94,9 @@ python -m pip install -r physics/requirements.txt
 python -m physics.check --input result.json --levels 3
 ```
 
-Последний кадр — `physics/result.png`, данные — `physics/result.json`. Красным показаны коробки, выходившие за контур. Блоки проверяются по 3 секунды до каждого картона, затем фиксируются в исходных координатах вместе с ним. На Linux без монитора для PNG запускать с `MUJOCO_GL=egl`.
+Последний кадр с двух углов — `physics/result_left.png` и `physics/result_right.png`, данные — `physics/result.json`. Красным показаны коробки, выходившие за контур. Время проверки блока — `SIMULATION_SECONDS` в `physics/check.py`; после проверки блок фиксируется в исходных координатах вместе с картоном. На Linux без монитора для PNG запускать с `MUJOCO_GL=egl`.
 
-`train_all.sh` последовательно запускает разметку, подготовку `.pt`, MLP, attention, PCT и GOPT; при ошибке останавливается. Фоновый запуск из активированного окружения:
+`train_all.sh`: эвристики → разметка и обучение MLP → разметка семью вариантами MLP и обучение attention → PCT → GOPT; при ошибке останавливается. Фоновый запуск из активированного окружения:
 
 ```bash
 nohup bash train_all.sh > train_all.log 2>&1 &
@@ -101,17 +104,24 @@ nohup bash train_all.sh > train_all.log 2>&1 &
 
 Для обучения на готовых `.pt` без разметки и подготовки добавить `--skip-dataset` после `train_all.sh`.
 Для разметки, подготовки `.pt` и обучения только MLP и attention использовать `--rankers-only`.
+Для новой разметки и обучения только attention с готовой MLP использовать `--attention-only`.
 Для обучения только PCT и GOPT использовать `--rl-only`.
 
 Отдельные запуски:
 
 ```bash
+python model_mlp/train_val/dataset.py > model_mlp/train_val/dataset.log 2>&1
+python model_mlp/train_val/prepare.py
+python model_mlp/train_val/train.py
 python model_attn/train_val/dataset.py > model_attn/train_val/dataset.log 2>&1
 python model_attn/train_val/prepare.py
-python model_mlp/train_val/train.py
 python model_attn/train_val/train.py
 python model_pct/train_val/train.py
 python model_gopt/train_val/train.py
 ```
 
 Настройки — сверху в соответствующих файлах. Обучение настроено на `DEVICE='cuda'`; для CPU поставить `'cpu'`. У MLP/attention `DATA_DEVICE` задаёт хранение всего тензорного датасета (по умолчанию на GPU). MLP — 100 эпох, attention — 50; батч у обеих — 64. `WORKERS` — число CPU-процессов, `ENVIRONMENTS` — число RL-состояний. PCT/GOPT используют исходные CSV без предварительной разметки. После обучения перенести `train_val/outputs/best.pt` в `weights.pt` соответствующей модели.
+
+Учитель attention загружает `model_mlp/train_val/outputs/best.pt` напрямую. Победитель ансамбля: число коробок, плотность с округлением до двух знаков, меньшая высота. Разбиение train/val у ранкеров одинаковое.
+
+Массовое сравнение — в соседней папке `packing_compare/`, запуск `bash run_batch.sh PODOLSK` или `bash run_batch.sh SEVERNI` из активированного окружения. Общий манифест: `batch_runs/holdout300_seed7/manifest.json` (seed=7, 300 паллет, 57 конфигураций). На сервере используются 96 CPU-процессов и `train_val/outputs/best.pt` каждой модели; результаты — в `batch_runs/`, строки метрик и результат физики — в `packing_clear/comparing.log`. Повторный запуск пропускает готовые задачи.

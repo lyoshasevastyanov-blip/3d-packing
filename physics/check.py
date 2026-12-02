@@ -5,11 +5,11 @@ from time import perf_counter
 
 from engine.native import LENGTH, WIDTH
 from .engine import simulate
-from .render import save_frame
+from .render import save_frames
 
 
-FIRST_LEVELS = 3
-SIMULATION_SECONDS = 3
+FIRST_LEVELS = 10
+SIMULATION_SECONDS = 5
 TIME_STEP = 1 / 240
 WALL_HEIGHT = 1000
 WALL_THICKNESS = 50
@@ -52,7 +52,7 @@ def main():
     result = check(args.input, args.levels)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
-    save_frame(load_layout(args.input, args.levels), result, args.out.with_suffix('.png'))
+    save_frames(load_layout(args.input, args.levels), result, args.out)
     print(f"passed={result['passed']}, boxes={result['checked_boxes']}/{result['requested_boxes']}, "
           f"escaped={result['escaped_box_ids']}, seconds={result['seconds']:.2f}, out={args.out}")
 

@@ -9,7 +9,7 @@ from torch.nn import functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from model_attn.architecture import Model
-from model_attn.train_val.data import batches, load
+from model_mlp.train_val.data import batches, load
 
 
 DATA = Path(__file__).resolve().parent / 'data'

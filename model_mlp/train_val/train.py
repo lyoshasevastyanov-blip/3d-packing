@@ -9,10 +9,10 @@ from torch.nn import functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from model_mlp.architecture import Baseline
-from model_attn.train_val.data import batches, load
+from model_mlp.train_val.data import batches, load
 
 
-DATA = Path(__file__).resolve().parents[2] / 'model_attn/train_val/data'
+DATA = Path(__file__).resolve().parent / 'data'
 OUT = Path(__file__).resolve().parent / 'outputs'
 DEVICE = 'cuda'
 DATA_DEVICE = DEVICE
