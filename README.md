@@ -120,8 +120,13 @@ python model_pct/train_val/train.py
 python model_gopt/train_val/train.py
 ```
 
-Настройки — сверху в соответствующих файлах. Обучение настроено на `DEVICE='cuda'`; для CPU поставить `'cpu'`. У MLP/attention `DATA_DEVICE` задаёт хранение всего тензорного датасета (по умолчанию на GPU). MLP — 100 эпох, attention — 50; батч у обеих — 64. `WORKERS` — число CPU-процессов, `ENVIRONMENTS` — число RL-состояний. PCT/GOPT используют исходные CSV без предварительной разметки. После обучения перенести `train_val/outputs/best.pt` в `weights.pt` соответствующей модели.
+Настройки — в начале файлов. MLP: 100 эпох, attention: 50, батч 64. Для CPU заменить `DEVICE='cuda'` на `'cpu'`. После обучения скопировать `train_val/outputs/best.pt` в `weights.pt`. Учитель attention читает best.pt MLP напрямую.
 
-Учитель attention загружает `model_mlp/train_val/outputs/best.pt` напрямую. Победитель ансамбля: число коробок, плотность с округлением до двух знаков, меньшая высота. Разбиение train/val у ранкеров одинаковое.
+Сравнение — в соседней `packing_compare/`. Дашборд: `dashboard.html`, открыть в браузере. Эксперимент: 300 паллет, seed=7, 57 конфигураций; веса — best.pt. Журнал — `comparing.log`.
 
-Массовое сравнение — в соседней папке `packing_compare/`, запуск `bash run_batch.sh PODOLSK` или `bash run_batch.sh SEVERNI` из активированного окружения. Общий манифест: `batch_runs/holdout300_seed7/manifest.json` (seed=7, 300 паллет, 57 конфигураций). На сервере используются 96 CPU-процессов и `train_val/outputs/best.pt` каждой модели; результаты — в `batch_runs/`, строки метрик и результат физики — в `packing_clear/comparing.log`. Повторный запуск пропускает готовые задачи.
+```bash
+cd ../packing_compare
+bash run_batch.sh PODOLSK       # на Подольске
+bash run_batch.sh SEVERNI       # на Северном
+bash collect_batch.sh          # собрать результаты локально
+```
