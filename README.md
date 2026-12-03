@@ -122,7 +122,7 @@ python model_gopt/train_val/train.py
 
 Настройки — в начале файлов. MLP: 100 эпох, attention: 50, батч 64. Для CPU заменить `DEVICE='cuda'` на `'cpu'`. После обучения скопировать `train_val/outputs/best.pt` в `weights.pt`. Учитель attention читает best.pt MLP напрямую.
 
-Сравнение — в соседней `packing_compare/`. Дашборды: `dashboard.html` — 300 паллет, `dashboard_stability.html` — физический фильтр на 30 паллетах. Открыть в браузере. Эксперимент: 300 паллет, seed=7, 57 конфигураций; веса — best.pt. Журнал — `comparing.log`.
+Сравнение — в соседней `packing_compare/`. Дашборды: `dashboard.html` — 300 паллет, `dashboard_stability.html` — физический фильтр на 100 паллетах, `dashboard_real_pallets.html` — сравнение с реальными высотами. Открыть в браузере. Эксперимент: 300 паллет, seed=7, 57 конфигураций; веса — best.pt. Журнал — `comparing.log`.
 
 ```bash
 cd ../packing_compare
