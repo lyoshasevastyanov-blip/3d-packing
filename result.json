@@ -808,7 +808,7 @@
       "corner_density": 0.9501904761904761,
       "strip_density": 0.861563419159238,
       "max_ems_volume_mm3": 7524000.0,
-      "seconds": 4.1831190310185775,
+      "seconds": 3.4544115260068793,
       "cardboard": true,
       "cardboard_height": 350.0
     },
@@ -821,7 +821,7 @@
       "corner_density": 0.8563127250005325,
       "strip_density": 0.7567885855640958,
       "max_ems_volume_mm3": 6642000.0,
-      "seconds": 4.160915421991376,
+      "seconds": 3.1906192140013445,
       "cardboard": true,
       "cardboard_height": 700.0
     },
@@ -834,7 +834,7 @@
       "corner_density": 0.7940178959138543,
       "strip_density": 0.6814368849504419,
       "max_ems_volume_mm3": 28690200.0,
-      "seconds": 3.582343524991302,
+      "seconds": 2.803571408003336,
       "cardboard": false,
       "cardboard_height": null
     },
@@ -847,7 +847,7 @@
       "corner_density": 0.7914813969936946,
       "strip_density": 0.25568031617593207,
       "max_ems_volume_mm3": 69207500.0,
-      "seconds": 0.966189028986264,
+      "seconds": 0.7233069649955723,
       "cardboard": false,
       "cardboard_height": null
     }
@@ -881,5 +881,5 @@
   "CANDIDATES": 5,
   "original_total": 61,
   "removed": 0,
-  "seconds": 14.531135077995714
+  "seconds": 13.205023655988043
 }

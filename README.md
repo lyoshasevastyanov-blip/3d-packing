@@ -124,6 +124,8 @@ python model_gopt/train_val/train.py
 
 Сравнение — в соседней `packing_compare/`. Дашборды: `dashboard.html` — 300 паллет, `dashboard_stability.html` — физический фильтр на 100 паллетах, `dashboard_real_pallets.html` — сравнение с реальными высотами. Открыть в браузере. Эксперимент: 300 паллет, seed=7, 57 конфигураций; веса — best.pt. Журнал — `comparing.log`.
 
+PCT обучается 90 000 обновлений. Штатный `model_pct/weights.pt` — лучший чекпойнт на шаге 75 000. История и график лежат в `model_pct/train_val/outputs/`. Журналы сравнения — `comparing.log`, `comparing_stability.log` и `comparing_real_pallets.log`.
+
 ```bash
 cd ../packing_compare
 bash run_batch.sh PODOLSK       # на Подольске
