@@ -14,7 +14,7 @@ from engine.native import HEIGHT, State
 SCORER = 'attn'
 ROLLOUT_SCORER = 'mlp'
 SEARCH = 'beam'
-CANDIDATES = 5
+CANDIDATES = 10
 DEPTH = 2
 BEAM_WIDTH = 3
 
