@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ансамбли для укладки паллет</title>
+<style>
+:root{--ink:#17283d;--muted:#607387;--line:#dce5ee;--bg:#eff3f7;--blue:#245bd7}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px system-ui,sans-serif}header{background:#152b45;color:white;padding:28px 4vw}h1{font-size:27px;margin:0 0 7px;font-weight:650}header p{margin:0;color:#b9cbdf}main{max-width:1600px;margin:auto;padding:20px 3vw}h2{font-size:19px;margin:0}h3{font-size:15px;margin:0}.toolbar,.card{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}.toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:end;position:sticky;top:0;z-index:3;box-shadow:0 5px 16px #1a32450a}label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}select,input,button{padding:9px 10px;border:1px solid #c9d5e0;border-radius:6px;color:var(--ink);background:white;font:14px system-ui}input{min-width:210px}button{cursor:pointer}button:hover{background:#f2f6fc}button:disabled{opacity:.4;cursor:default}.primary{background:var(--blue);color:white;border-color:var(--blue)}.sub{font-size:12px;color:var(--muted);margin:7px 0 15px;line-height:1.55}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}.stat{background:white;border:1px solid var(--line);border-radius:10px;padding:16px}.stat strong{font-size:27px;display:block;margin-top:5px}.muted{color:var(--muted)}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.sectionHead{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.chart{min-height:180px}.barrow{display:grid;grid-template-columns:150px 1fr 75px;align-items:center;gap:12px;margin:14px 0}.barlabel{font-size:12px}.track{background:#edf1f6;height:21px;border-radius:4px;overflow:hidden}.bar{height:100%;border-radius:4px}.number{text-align:right;font-variant-numeric:tabular-nums}.tablewrap{overflow:auto;max-height:510px}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:10px 11px;border-bottom:1px solid #e8edf2;text-align:right;font-variant-numeric:tabular-nums}th{position:sticky;top:0;background:#f7f9fc;color:#52667c;z-index:1;cursor:pointer}td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#f2f7ff}td.good{color:#147650}td.bad{color:#ae3c47}.tag{display:inline-block;border-radius:5px;padding:2px 6px;background:#eef3f8}.pairtools{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:15px 0}.pairtools select{max-width:420px}.pairtools .check{flex-direction:row;align-items:center}.check input{min-width:0}.scatter{height:290px;width:100%;display:block}.note{background:#e8effb;border-left:3px solid #6c8ed1;padding:12px 15px;font-size:12px;line-height:1.6;border-radius:4px;margin-bottom:16px}.empty{padding:30px;text-align:center;color:var(--muted)}a{color:var(--blue)}footer{overflow-wrap:anywhere;font-size:12px;color:var(--muted);padding:10px 0 25px;line-height:1.7}.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}.file{max-width:270px;overflow:hidden;text-overflow:ellipsis}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:10px 0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}@media(max-width:900px){.columns{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.toolbar{position:static}.barrow{grid-template-columns:130px 1fr 65px}.pairtools select{max-width:85vw}}
+
+.columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.barrow{grid-template-columns:minmax(105px,160px) minmax(0,1fr) 68px}
+th,td{cursor:default}
+#stages td:nth-child(2){text-align:left}
+.order{white-space:normal;min-width:215px;line-height:1.55}
+.pill{display:inline-block;padding:1px 5px;background:#edf2f8;border-radius:4px;margin:2px 0}
+@media(max-width:900px){.columns{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><h1>Ансамбли для укладки паллет</h1><p id="subtitle"></p></header>
+<main>
+<p class="note">Каскад запускает следующий вариант, пока не найдена полная устойчивая сборка. Сравнение включает только коробки, прошедшие общий фильтр. Если каскад исчерпан, сохраняется лучший из проверенных вариантов по кортежу «физика → коробки → strips (0,1) → картон → плотность».</p>
+<section class="card"><div class="sectionHead"><h2>Как срабатывает каскад</h2><select id="cascade"></select></div><p class="sub">«Запусков» показывает, сколько паллет дошли до этапа. «Добавил» — сколько их впервые стали полными и устойчивыми на этом этапе.</p><div class="tablewrap"><table><thead><tr><th>Этап</th><th>Конфигурация</th><th>Запусков</th><th>Добавил</th><th>Устойчивых полных накопительно</th></tr></thead><tbody id="stages"></tbody></table></div></section>
+<div class="columns">
+<section class="card"><h2>Устойчивые полные паллеты</h2><p class="sub">Доля паллет, где уложены все доступные коробки и пройдена физика.</p><div id="quality"></div></section>
+<section class="card"><div class="sectionHead"><h2>Метрика</h2><select id="metric"></select></div><p class="sub">Значения по всем 300 паллетам. Для времени учитываются запущенные этапы.</p><div id="chart"></div></section>
+</div>
+<section class="card"><div class="sectionHead"><h2>Отдельные конфигурации</h2><button id="exportSingles">Скачать CSV</button></div><p class="sub">Везде levels=on и rollout=MLP.</p><div class="tablewrap"><table><thead id="singleHead"></thead><tbody id="singles"></tbody></table></div></section>
+<section class="card"><div class="sectionHead"><h2>Лучший каскад каждого размера</h2><button id="exportEnsembles">Скачать CSV</button></div><p class="sub">Приоритет — максимум устойчивых полных паллет, затем меньшие p90 и медиана полного времени. Время первого уровня относится к выбранной сборке. Полное время — сумма укладки и финальной физики всех запущенных вариантов для каждой паллеты.</p><div class="tablewrap"><table><thead id="ensembleHead"></thead><tbody id="ensembles"></tbody></table></div></section>
+
+<footer id="provenance"></footer>
+</main>
+<script type="application/json" id="data">{"configs":[["mlp",5,1,1],["attn",5,1,1],["mlp",10,1,1],["mlp",5,2,3],["attn",5,2,3]],"singles":[{"order":[2],"n":300,"stable_full":204,"physics":216,"complete":278,"fill":99.47520616381001,"placed":85.6,"total":86.13666666666667,"density":0.7437892541628381,"strips":0.6955063509630068,"cardboard":1.84,"height":1504.3466666666666,"first_p50":2.0329365860670805,"first_p90":6.382183118723333,"pack_p50":12.424279541708529,"pack_p90":29.411287442967296,"physics_p50":4.643595140427351,"physics_p90":12.309285735338927,"total_p50":17.127019617706537,"total_p90":39.873039251938465,"starts":[300],"wins":[204]},{"order":[3],"n":300,"stable_full":203,"physics":211,"complete":282,"fill":99.82586434330905,"placed":85.92,"total":86.13666666666667,"density":0.7431864433587273,"strips":0.696258143211057,"cardboard":1.9533333333333334,"height":1508.8933333333334,"first_p50":3.637403978034854,"first_p90":11.710377679765225,"pack_p50":23.622196389362216,"pack_p90":59.400402878783645,"physics_p50":4.299060355871916,"physics_p90":11.559657254070043,"total_p50":28.553891845978796,"total_p90":68.31789562534541,"starts":[300],"wins":[203]},{"order":[4],"n":300,"stable_full":201,"physics":216,"complete":281,"fill":99.7727331589887,"placed":85.84333333333333,"total":86.13666666666667,"density":0.7450214318578745,"strips":0.7000842127563414,"cardboard":2.0933333333333333,"height":1502.76,"first_p50":6.0183544075116515,"first_p90":16.070649978891016,"pack_p50":35.678428104147315,"pack_p90":78.04420588649809,"physics_p50":4.234506935812533,"physics_p90":13.739727109484374,"total_p50":40.05392892938107,"total_p90":87.25616661254317,"starts":[300],"wins":[201]},{"order":[0],"n":300,"stable_full":195,"physics":205,"complete":284,"fill":99.5765129288671,"placed":85.64,"total":86.13666666666667,"density":0.7446264664383416,"strips":0.6858496762248506,"cardboard":1.8433333333333333,"height":1501.04,"first_p50":1.0762622486799955,"first_p90":3.2728373032063245,"pack_p50":6.738581300713122,"pack_p90":17.008406736701726,"physics_p50":4.309725061058998,"physics_p90":13.25407461039722,"total_p50":11.4407589007169,"total_p90":29.157822884246706,"starts":[300],"wins":[195]},{"order":[1],"n":300,"stable_full":193,"physics":203,"complete":280,"fill":99.7680219213161,"placed":85.84,"total":86.13666666666667,"density":0.7407950859542994,"strips":0.6896503285087003,"cardboard":1.85,"height":1512.0933333333332,"first_p50":1.388459175825119,"first_p90":4.021558508276939,"pack_p50":8.929117166437209,"pack_p90":19.249543485045432,"physics_p50":4.5160263711586595,"physics_p90":11.71523953229189,"total_p50":13.831191973760724,"total_p90":29.91988975331187,"starts":[300],"wins":[193]}],"ensembles":[{"order":[2],"n":300,"stable_full":204,"physics":216,"complete":278,"fill":99.47520616381001,"placed":85.6,"total":86.13666666666667,"density":0.7437892541628381,"strips":0.6955063509630068,"cardboard":1.84,"height":1504.3466666666666,"first_p50":2.0329365860670805,"first_p90":6.382183118723333,"pack_p50":12.424279541708529,"pack_p90":29.411287442967296,"physics_p50":4.643595140427351,"physics_p90":12.309285735338927,"total_p50":17.127019617706537,"total_p90":39.873039251938465,"starts":[300],"wins":[204]},{"order":[2,3],"n":300,"stable_full":257,"physics":271,"complete":284,"fill":99.65971475671611,"placed":85.76333333333334,"total":86.13666666666667,"density":0.7453143702059223,"strips":0.6983817614750907,"cardboard":2.03,"height":1504.3066666666666,"first_p50":2.2653549518436193,"first_p90":7.6738778533414,"pack_p50":16.38240128196776,"pack_p90":59.943884500674905,"physics_p50":5.386094108223915,"physics_p90":18.340123044140636,"total_p50":23.08130453247577,"total_p90":77.13609878979624,"starts":[300,96],"wins":[204,53]},{"order":[2,1,3],"n":300,"stable_full":277,"physics":288,"complete":288,"fill":99.87149215171539,"placed":85.95333333333333,"total":86.13666666666667,"density":0.7456971660736397,"strips":0.6966607185963557,"cardboard":2.04,"height":1506.7133333333334,"first_p50":2.000687320716679,"first_p90":6.467879680544138,"pack_p50":14.901594559662044,"pack_p90":55.524584028311075,"physics_p50":5.386094108223915,"physics_p90":25.106191354990006,"total_p50":20.621954314410686,"total_p90":82.42467861399055,"starts":[300,96,47],"wins":[204,49,24]},{"order":[2,1,3,4],"n":300,"stable_full":283,"physics":293,"complete":289,"fill":99.87304469782545,"placed":85.96333333333334,"total":86.13666666666667,"density":0.7461025673130836,"strips":0.697520174039952,"cardboard":2.0366666666666666,"height":1505.7466666666667,"first_p50":2.0375977978110313,"first_p90":6.674150826409459,"pack_p50":14.901594559662044,"pack_p90":75.65568176005036,"physics_p50":5.386094108223915,"physics_p90":25.335438858158888,"total_p50":20.621954314410686,"total_p90":94.52170183025301,"starts":[300,96,47,23],"wins":[204,49,24,6]},{"order":[0,2,1,3,4],"n":300,"stable_full":285,"physics":296,"complete":289,"fill":99.86910086388163,"placed":85.96,"total":86.13666666666667,"density":0.7448812853021824,"strips":0.6896354008610379,"cardboard":2.0433333333333334,"height":1505.8133333333333,"first_p50":1.3065665699541569,"first_p90":4.6113599836826324,"pack_p50":9.525587355718017,"pack_p90":62.79134401232004,"physics_p50":5.7847715727984905,"physics_p90":29.511308412253857,"total_p50":14.942119003273547,"total_p90":89.85446761325002,"starts":[300,105,46,30,19],"wins":[195,59,16,11,4]}],"pallets":300,"seed":7,"manifestHash":"d08191e7f1e4138a01b0974ce3e94ec87d52d227bd453ee13db2877c46048d1c"}</script>
+<script>
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('data').textContent);
+const columns = [
+  ['stable_full','Устойчивые полные, %'], ['physics','Физика, %'],
+  ['complete','Полные, %'], ['fill','Доля коробок, %'], ['placed','Коробок ср.'],
+  ['total','Доступно ср.'], ['strips','Strips'], ['cardboard','Картон'], ['density','Плотность'],
+  ['height','Высота, мм'], ['first_p50','Первый уровень p50, с'], ['first_p90','Первый уровень p90, с'],
+  ['pack_p50','Укладка p50, с'], ['pack_p90','Укладка p90, с'],
+  ['physics_p50','Физика p50, с'], ['physics_p90','Физика p90, с'],
+  ['total_p50','Общее время p50, с'], ['total_p90','Общее время p90, с']
+];
+const countFields = new Set(['stable_full','physics','complete']);
+const name = i => {
+  const [scorer,c,d,b] = data.configs[i];
+  return `${scorer === 'mlp' ? 'MLP' : 'Attention'} C${c}D${d}B${b}`;
+};
+const orderName = r => r.order.map(name).join(' → ');
+const value = (r,k) => countFields.has(k) ? r[k] / r.n * 100 : r[k];
+const fmt = v => v == null ? '—' : v.toFixed(2);
+function element(tag, value='', cls='') {
+  const e = document.createElement(tag);
+  e.textContent = value;
+  e.className = cls;
+  return e;
+}
+function table(head, body, rows, ensembles) {
+  const tr = element('tr');
+  for (const label of [ensembles ? 'Порядок запуска' : 'Конфигурация', 'Паллет', ...columns.map(c=>c[1])])
+    tr.append(element('th',label));
+  $(head).append(tr);
+  for (const r of rows) {
+    const row = element('tr'), title = element('td','','order');
+    r.order.forEach((id,i)=>{
+      if (i) title.append(' → ');
+      title.append(element('span',name(id),'pill'));
+    });
+    row.append(title,element('td',r.n));
+    for (const [k] of columns) {
+      const shown = fmt(value(r,k));
+      const td = element('td',k==='stable_full' ? `${shown} (${r[k]}/${r.n})` : shown);
+      row.append(td);
+    }
+    $(body).append(row);
+  }
+}
+function chart(target,key) {
+  const host = $(target);
+  host.replaceChildren();
+  const max = countFields.has(key) || key === 'fill' ? 100 :
+    Math.max(.001,...data.ensembles.map(r=>value(r,key)||0));
+  data.ensembles.forEach((r,i)=>{
+    const row = element('div','','barrow'), track = element('div','','track'), bar = element('div','','bar');
+    bar.style.width = `${100*(value(r,key)||0)/max}%`;
+    bar.style.background = i === 4 ? '#245bd7' : '#6695dd';
+    track.append(bar);
+    row.title = orderName(r);
+    row.append(element('span',`Вариантов: ${i+1}`),track,element('span',fmt(value(r,key)),'number'));
+    host.append(row);
+  });
+}
+function stages() {
+  const r = data.ensembles[Number($('cascade').value)];
+  let total = 0;
+  $('stages').replaceChildren();
+  r.order.forEach((config,i)=>{
+    total+=r.wins[i];
+    const tr = element('tr');
+    for (const value of [i+1,name(config),r.starts[i],r.wins[i],`${fmt(total/r.n*100)}% (${total}/${r.n})`])
+      tr.append(element('td',value));
+    $('stages').append(tr);
+  });
+}
+function download(file,rows) {
+  const values = [['order','pallets','runs_by_stage','successes_by_stage',...columns.map(c=>c[0])],
+    ...rows.map(r=>[orderName(r),r.n,r.starts.join('/'),r.wins.join('/'),...columns.map(([key])=>value(r,key))])];
+  const csv = '\ufeff'+values.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a = element('a');
+  a.href = url;a.download=file;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('subtitle').textContent = `${data.pallets} паллет · 5 конфигураций · seed ${data.seed}`;
+$('provenance').textContent = `Источник: dashboard.html, манифест ${data.manifestHash}. Времена взяты из параллельной валидации. Они помогают сопоставить каскады при равной нагрузке. Задержку в проде нужно замерить отдельно.`;
+for (const [key,label] of columns) $('metric').add(new Option(label,key));
+$('metric').value = 'total_p90';
+$('metric').onchange = ()=>chart('chart',$('metric').value);
+data.ensembles.forEach((r,i)=>$('cascade').add(new Option(`Вариантов: ${i+1}`,i)));
+$('cascade').value = data.ensembles.length-1;
+$('cascade').onchange = stages;
+$('exportSingles').onclick = ()=>download('single_configurations.csv',data.singles);
+$('exportEnsembles').onclick = ()=>download('best_cascades.csv',data.ensembles);
+table('singleHead','singles',data.singles,false);
+table('ensembleHead','ensembles',data.ensembles,true);
+chart('quality','stable_full');
+chart('chart',$('metric').value);
+stages();
+</script></html>
